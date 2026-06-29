@@ -13,6 +13,11 @@ export const serverSchema = z.object({
 
   AUTH_SECRET: z.string().min(1).optional(),
   AUTH_TRUST_HOST: z.string().optional(),
+  // HMAC secret the self-hosted backend's legacy auth provider verifies against.
+  // Distinct from AUTH_SECRET (which encrypts the Auth.js cookie).
+  AUTH_BACKEND_JWT_SECRET: z.string().min(1).optional(),
+  // Path to the JSON file of local login credentials (see credential-store).
+  LOCAL_CREDENTIALS_FILE: z.string().min(1).optional(),
   // Prefix for Auth.js cookie names to disambiguate multiple local
   // instances sharing localhost (cookies aren't scoped by port).
   // Leave unset in prod/preview.
@@ -80,13 +85,10 @@ const merged = serverSchema.merge(clientSchema)
 
 type MergedEnv = z.infer<typeof merged>
 
-const oryRequiredEnvVars = [
+const localAuthRequiredEnvVars = [
   'AUTH_SECRET',
-  'ORY_SDK_URL',
-  'ORY_OAUTH2_CLIENT_ID',
-  'ORY_OAUTH2_CLIENT_SECRET',
-  'ORY_OAUTH2_AUDIENCE',
-  'DASHBOARD_API_ADMIN_TOKEN',
+  'AUTH_BACKEND_JWT_SECRET',
+  'LOCAL_CREDENTIALS_FILE',
 ] as const satisfies readonly (keyof MergedEnv)[]
 
 function requireEnvVars(
@@ -99,43 +101,14 @@ function requireEnvVars(
 
     ctx.addIssue({
       code: z.ZodIssueCode.custom,
-      message: `Auth.js/Ory requires ${envVar}`,
+      message: `Local auth requires ${envVar}`,
       path: [envVar],
     })
   }
 }
 
-function validateOryAdminEnv(data: MergedEnv, ctx: z.RefinementCtx) {
-  const hasKratosAdmin = !!data.ORY_KRATOS_ADMIN_URL
-  const hasHydraAdmin = !!data.ORY_HYDRA_ADMIN_URL
-  const isSelfHosted = hasKratosAdmin || hasHydraAdmin
-  const hasProjectToken = !!data.ORY_PROJECT_API_TOKEN
-
-  if (isSelfHosted) {
-    const missingSelfHostedVars: string[] = []
-    if (!hasKratosAdmin) missingSelfHostedVars.push('ORY_KRATOS_ADMIN_URL')
-    if (!hasHydraAdmin) missingSelfHostedVars.push('ORY_HYDRA_ADMIN_URL')
-
-    if (missingSelfHostedVars.length > 0) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        message: `Self-hosted Ory is missing ${missingSelfHostedVars.join(', ')}`,
-        path: ['ORY_KRATOS_ADMIN_URL'],
-      })
-    }
-  } else if (!hasProjectToken) {
-    ctx.addIssue({
-      code: z.ZodIssueCode.custom,
-      message:
-        'Auth.js/Ory requires ORY_PROJECT_API_TOKEN (Ory Network) or both ORY_KRATOS_ADMIN_URL and ORY_HYDRA_ADMIN_URL (self-hosted)',
-      path: ['ORY_PROJECT_API_TOKEN'],
-    })
-  }
-}
-
 export const appEnvSchema = merged.superRefine((data, ctx) => {
-  requireEnvVars(data, ctx, oryRequiredEnvVars)
-  validateOryAdminEnv(data, ctx)
+  requireEnvVars(data, ctx, localAuthRequiredEnvVars)
 })
 
 export type Env = z.infer<typeof appEnvSchema>

@@ -1,5 +1,4 @@
-import { redirect } from 'next/navigation'
-import { buildOryStartURL } from '@/core/server/auth/ory/build-start-url'
+import { SignInForm } from './sign-in-form'
 
 type PageProps = {
   searchParams: Promise<{ returnTo?: string }>
@@ -7,5 +6,5 @@ type PageProps = {
 
 export default async function Page({ searchParams }: PageProps) {
   const { returnTo } = await searchParams
-  redirect(buildOryStartURL('signin', returnTo))
+  return <SignInForm returnTo={returnTo} />
 }

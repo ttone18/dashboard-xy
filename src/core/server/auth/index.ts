@@ -9,4 +9,4 @@ export {
   signOut,
   startReauthForAccountSettings,
   updateUser,
-} from './ory/session'
+} from './local/session'

@@ -1,12 +1,10 @@
 import NextAuth from 'next-auth'
-import OryHydra from 'next-auth/providers/ory-hydra'
+import Credentials from 'next-auth/providers/credentials'
 import {
-  handleOryAuthJsSignIn,
-  persistOryTokensInAuthJsJwt,
-  projectOryJwtToAuthJsSession,
-} from '@/core/server/auth/ory/authjs-callbacks'
-
-const oryOAuth2Audience = process.env.ORY_OAUTH2_AUDIENCE
+  handleLocalSignIn,
+  persistLocalTokensInJwt,
+  projectLocalJwtToSession,
+} from '@/core/server/auth/local/authjs-callbacks'
 
 const useSecureCookies = process.env.VERCEL_ENV === 'production'
 // Standard Auth.js secure-cookie convention.
@@ -20,7 +18,7 @@ const cookiePrefix = process.env.AUTH_COOKIE_PREFIX
   : ''
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
-  // Keeps Auth.js OAuth routes under a dedicated namespace.
+  // Keeps Auth.js routes under a dedicated namespace.
   basePath: '/api/auth/oauth',
   secret: process.env.AUTH_SECRET,
   session: { strategy: 'jwt' },
@@ -36,32 +34,45 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       },
     },
   },
-  // route handler that logs the failure and redirects to /sign-in so users
-  // never see Auth.js's built-in error page.
   pages: {
-    error: '/api/auth/oauth/recover',
+    signIn: '/sign-in',
+    error: '/sign-in',
   },
   providers: [
-    OryHydra({
-      id: 'ory',
-      name: 'Ory',
-      issuer: process.env.ORY_SDK_URL,
-      clientId: process.env.ORY_OAUTH2_CLIENT_ID,
-      clientSecret: process.env.ORY_OAUTH2_CLIENT_SECRET,
-      authorization: {
-        params: {
-          scope: 'openid offline_access email profile',
-          ...(oryOAuth2Audience ? { audience: oryOAuth2Audience } : {}),
-        },
+    Credentials({
+      id: 'credentials',
+      name: 'Credentials',
+      credentials: {
+        email: { label: 'Email', type: 'email' },
+        password: { label: 'Password', type: 'password' },
       },
-      checks: ['state'],
+      authorize: async (credentials) => {
+        const email =
+          typeof credentials?.email === 'string' ? credentials.email : ''
+        const password =
+          typeof credentials?.password === 'string' ? credentials.password : ''
+        if (!email || !password) return null
+
+        // Dynamically imported so its node:fs/node:crypto dependencies are not
+        // bundled into the edge middleware runtime that also imports this file.
+        const { authorizeCredentials } = await import(
+          '@/core/server/auth/local/credential-store.server'
+        )
+        const result = authorizeCredentials(email, password)
+        if (!result) return null
+
+        return {
+          id: result.userId,
+          email: result.email,
+          name: result.name ?? undefined,
+        }
+      },
     }),
   ],
   callbacks: {
-    signIn: ({ account }) => handleOryAuthJsSignIn({ account }),
-    jwt: ({ token, account, profile }) =>
-      persistOryTokensInAuthJsJwt({ token, account, profile }),
+    signIn: () => handleLocalSignIn(),
+    jwt: ({ token, user }) => persistLocalTokensInJwt({ token, user }),
     session: ({ session, token }) =>
-      projectOryJwtToAuthJsSession({ session, token }),
+      projectLocalJwtToSession({ session, token }),
   },
 })

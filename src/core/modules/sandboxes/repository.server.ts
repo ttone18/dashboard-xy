@@ -386,39 +386,55 @@ export function createSandboxesRepository(
       return ok(result.data)
     },
     async getSandboxesMetrics(sandboxIds) {
-      const result = await deps.infraClient.GET('/sandboxes/metrics', {
-        params: {
-          query: {
-            sandbox_ids: sandboxIds,
-          },
-        },
-        headers: {
-          ...deps.authHeaders(scope.accessToken, scope.teamId),
-        },
-        cache: 'no-store',
-      })
-
-      if (!result.response.ok || result.error) {
-        l.error({
-          key: 'repositories:sandboxes:get_sandboxes_metrics:infra_error',
-          error: result.error,
-          team_id: scope.teamId,
-          context: {
-            status: result.response.status,
-            path: '/sandboxes/metrics',
-            sandbox_ids: sandboxIds,
-          },
-        })
-        return err(
-          repoErrorFromHttp(
-            result.response.status,
-            result.error?.message ?? 'Failed to fetch sandboxes metrics',
-            result.error
-          )
-        )
+      // The infra /sandboxes/metrics endpoint caps sandbox_ids at 100 per
+      // request, so split into batches of 100, fetch them concurrently, and
+      // merge the keyed results.
+      const BATCH_SIZE = 100
+      const batches: string[][] = []
+      for (let i = 0; i < sandboxIds.length; i += BATCH_SIZE) {
+        batches.push(sandboxIds.slice(i, i + BATCH_SIZE))
       }
 
-      return ok(result.data.sandboxes)
+      const results = await Promise.all(
+        batches.map((ids) =>
+          deps.infraClient.GET('/sandboxes/metrics', {
+            params: {
+              query: {
+                sandbox_ids: ids,
+              },
+            },
+            headers: {
+              ...deps.authHeaders(scope.accessToken, scope.teamId),
+            },
+            cache: 'no-store',
+          })
+        )
+      )
+
+      const merged: SandboxesMetricsRecord = {}
+      for (const result of results) {
+        if (!result.response.ok || result.error) {
+          l.error({
+            key: 'repositories:sandboxes:get_sandboxes_metrics:infra_error',
+            error: result.error,
+            team_id: scope.teamId,
+            context: {
+              status: result.response.status,
+              path: '/sandboxes/metrics',
+            },
+          })
+          return err(
+            repoErrorFromHttp(
+              result.response.status,
+              result.error?.message ?? 'Failed to fetch sandboxes metrics',
+              result.error
+            )
+          )
+        }
+        Object.assign(merged, result.data.sandboxes)
+      }
+
+      return ok(merged)
     },
     async getTeamMetricsRange(startUnixSeconds, endUnixSeconds) {
       const result = await deps.infraClient.GET('/teams/{teamID}/metrics', {

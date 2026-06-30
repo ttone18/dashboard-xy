@@ -100,10 +100,10 @@ export function createTemplatesRepository(
         return ok({ data: MOCK_TEMPLATES_DATA, nextCursor: null })
       }
 
-      const res = await deps.apiClient.GET('/templates', {
-        params: {
-          query: options,
-        },
+      // This backend's dashboard-api has no GET /templates list endpoint; the
+      // infra API serves the (unpaginated) team templates instead. It returns a
+      // bare array rather than the dashboard-api { data, nextCursor } envelope.
+      const res = await deps.infraClient.GET('/templates', {
         headers: {
           ...deps.authHeaders(scope.accessToken, scope.teamId),
         },
@@ -119,11 +119,7 @@ export function createTemplatesRepository(
         )
       }
 
-      if (!res.data?.data?.length) {
-        return ok({ data: [], nextCursor: res.data?.nextCursor ?? null })
-      }
-
-      const data = res.data.data.map((t): Template | DefaultTemplate => ({
+      const data = (res.data ?? []).map((t): Template | DefaultTemplate => ({
         templateID: t.templateID,
         buildID: t.buildID,
         cpuCount: t.cpuCount,
@@ -134,8 +130,6 @@ export function createTemplatesRepository(
         names: t.names,
         createdAt: t.createdAt,
         updatedAt: t.updatedAt,
-        // Email resolution is deferred while the Supabase auth migration is
-        // in progress; the endpoint returns only the creator id for now.
         createdBy: t.createdBy
           ? { id: t.createdBy.id, email: t.createdBy.email ?? '' }
           : null,
@@ -143,13 +137,9 @@ export function createTemplatesRepository(
         spawnCount: t.spawnCount,
         buildCount: t.buildCount,
         envdVersion: t.envdVersion ?? '',
-        ...(t.isDefault && {
-          isDefault: true as const,
-          defaultDescription: t.defaultDescription ?? undefined,
-        }),
       }))
 
-      return ok({ data, nextCursor: res.data.nextCursor ?? null })
+      return ok({ data, nextCursor: null })
     },
     async deleteTemplate(templateId) {
       const res = await deps.infraClient.DELETE('/templates/{templateID}', {

@@ -2,9 +2,11 @@
 
 import { useSuspenseQuery } from '@tanstack/react-query'
 import Link from 'next/link'
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { PROTECTED_URLS } from '@/configs/urls'
+import { sandboxListPollingIntervals } from '@/features/dashboard/sandboxes/list/stores/table-store'
 import { useTRPC } from '@/trpc/client'
+import { PollingButton } from '@/ui/polling-button'
 import { Badge } from '@/ui/primitives/badge'
 import {
   Card,
@@ -30,12 +32,14 @@ function formatStartedAt(value: string): string {
 export default function AllTeamsSandboxes() {
   const trpc = useTRPC()
 
-  const { data } = useSuspenseQuery(
+  const { data, refetch, isFetching } = useSuspenseQuery(
     trpc.sandboxes.getAllTeamsSandboxes.queryOptions(undefined, {
       refetchOnMount: 'always',
       refetchOnWindowFocus: true,
     })
   )
+
+  const [pollingInterval, setPollingInterval] = useState(0)
 
   const sortedPerTeam = useMemo(
     () => [...data.perTeam].sort((a, b) => b.count - a.count),
@@ -44,11 +48,20 @@ export default function AllTeamsSandboxes() {
 
   return (
     <div className="flex h-full min-h-0 flex-col gap-6 overflow-y-auto p-3 md:p-6">
-      <div className="flex flex-col gap-1">
-        <h1 className="prose-headline-large">All teams · Sandboxes</h1>
-        <p className="text-fg-secondary prose-body">
-          Aggregated view of every running sandbox across all teams.
-        </p>
+      <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+        <div className="flex flex-col gap-1">
+          <h1 className="prose-headline-large">All teams · Sandboxes</h1>
+          <p className="text-fg-secondary prose-body">
+            Aggregated view of every running sandbox across all teams.
+          </p>
+        </div>
+        <PollingButton
+          intervals={sandboxListPollingIntervals}
+          interval={pollingInterval}
+          onIntervalChange={setPollingInterval}
+          onRefresh={refetch}
+          isRefreshing={isFetching}
+        />
       </div>
 
       <div className="grid grid-cols-2 gap-4 md:grid-cols-4">

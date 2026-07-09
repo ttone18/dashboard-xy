@@ -99,7 +99,9 @@ export default function AllTeamsSandboxes() {
             <TableHead className="text-right">vCPU</TableHead>
             <TableHead className="text-right">RAM (MB)</TableHead>
             <TableHead className="text-right">Disk (MB)</TableHead>
-            <TableHead />
+            <TableHead>
+              <span className="sr-only">Actions</span>
+            </TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>

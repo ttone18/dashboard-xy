@@ -20,6 +20,7 @@ const credentialEntrySchema = z.object({
   salt: z.string().min(1),
   passwordHash: z.string().min(1),
   name: z.string().optional(),
+  isAdmin: z.boolean().optional(),
 })
 
 const credentialFileSchema = z.object({
@@ -32,6 +33,7 @@ export type AuthorizedCredential = {
   userId: string
   email: string
   name: string | null
+  isAdmin: boolean
 }
 
 let cachedEntries: CredentialEntry[] | null = null
@@ -62,6 +64,7 @@ export function authorizeCredentials(
     userId: entry.userId,
     email: entry.email,
     name: entry.name ?? null,
+    isAdmin: entry.isAdmin ?? false,
   }
 }
 

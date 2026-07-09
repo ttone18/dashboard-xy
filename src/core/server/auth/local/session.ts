@@ -105,6 +105,7 @@ function userFromSession(session: Session): AuthUser {
     providers: [],
     canChangeEmail: false,
     canChangePassword: false,
+    isAdmin: session.user.isAdmin ?? false,
   }
 }
 

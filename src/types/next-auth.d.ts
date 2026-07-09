@@ -5,7 +5,12 @@ declare module 'next-auth' {
     error?: string
     user: {
       id: string
+      isAdmin?: boolean
     } & DefaultSession['user']
+  }
+
+  interface User {
+    isAdmin?: boolean
   }
 }
 
@@ -17,5 +22,6 @@ declare module 'next-auth/jwt' {
     identityId?: string
     expiresAt?: number | null
     error?: string
+    isAdmin?: boolean
   }
 }

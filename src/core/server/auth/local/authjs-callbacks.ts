@@ -20,7 +20,7 @@ export async function persistLocalTokensInJwt({
   user,
 }: {
   token: JWT
-  user?: User | null
+  user?: (User & { isAdmin?: boolean }) | null
 }): Promise<JWT> {
   if (user?.id) {
     const minted = await mintAccessToken(user.id)
@@ -29,6 +29,7 @@ export async function persistLocalTokensInJwt({
       sub: user.id,
       email: user.email ?? token.email,
       name: user.name ?? token.name,
+      isAdmin: user.isAdmin ?? false,
       accessToken: minted.token,
       expiresAt: minted.expiresAt,
       error: undefined,
@@ -56,6 +57,7 @@ export function projectLocalJwtToSession({
   if (token.sub) internal.user.id = token.sub
   if (token.email) internal.user.email = token.email
   if (token.name) internal.user.name = token.name
+  internal.user.isAdmin = token.isAdmin ?? false
   internal.accessToken = token.accessToken
   internal.error = token.error
   return internal

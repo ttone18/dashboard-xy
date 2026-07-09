@@ -20,6 +20,7 @@ export function fromAuthSession(session: Session): AuthUser {
     providers: [],
     canChangeEmail: false,
     canChangePassword: false,
+    isAdmin: false,
   }
 }
 
@@ -52,6 +53,7 @@ export function fromOryIdentity(
     // settings/verification flows instead of patching traits directly.
     canChangeEmail: false,
     canChangePassword,
+    isAdmin: false,
   }
 }
 

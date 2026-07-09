@@ -28,6 +28,14 @@ export async function GET(request: NextRequest) {
     return NextResponse.redirect(new URL('/sign-in', request.url))
   }
 
+  // Admins have no team of their own; send them straight to the aggregate
+  // all-teams view instead of resolving a single team.
+  if (authContext.user.isAdmin) {
+    return NextResponse.redirect(
+      new URL(PROTECTED_URLS.ADMIN_SANDBOXES, request.url)
+    )
+  }
+
   const team = await resolveUserTeam(
     authContext.user.id,
     authContext.accessToken

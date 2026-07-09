@@ -6,4 +6,5 @@ export type AuthUser = {
   providers: string[]
   canChangeEmail: boolean
   canChangePassword: boolean
+  isAdmin: boolean
 }

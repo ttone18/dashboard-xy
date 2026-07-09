@@ -32,6 +32,7 @@ const authUser = {
   providers: ['email'],
   canChangeEmail: false,
   canChangePassword: true,
+  isAdmin: false,
 }
 
 describe('userRouter.update', () => {

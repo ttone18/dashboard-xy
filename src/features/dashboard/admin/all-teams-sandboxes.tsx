@@ -59,7 +59,9 @@ export default function AllTeamsSandboxes() {
           intervals={sandboxListPollingIntervals}
           interval={pollingInterval}
           onIntervalChange={setPollingInterval}
-          onRefresh={refetch}
+          onRefresh={() => {
+            refetch()
+          }}
           isRefreshing={isFetching}
         />
       </div>

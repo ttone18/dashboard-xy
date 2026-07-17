@@ -1,6 +1,6 @@
 'use client'
 
-import { useActionState } from 'react'
+import { useActionState, useEffect } from 'react'
 import { Alert, AlertDescription } from '@/ui/primitives/alert'
 import { Button } from '@/ui/primitives/button'
 import { Input } from '@/ui/primitives/input'
@@ -14,6 +14,14 @@ export function SignInForm({ returnTo }: { returnTo?: string }) {
     signInAction,
     initialState
   )
+
+  // Hard-navigate on success so the destination is resolved against the
+  // browser origin, sidestepping the Server Action cross-origin redirect issue.
+  useEffect(() => {
+    if (state.redirectTo) {
+      window.location.href = state.redirectTo
+    }
+  }, [state.redirectTo])
 
   return (
     <form action={formAction} className="flex flex-col gap-4">

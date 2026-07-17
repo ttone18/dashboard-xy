@@ -4,7 +4,7 @@ import { AuthError } from 'next-auth'
 import { signIn } from '@/auth'
 import { PROTECTED_URLS } from '@/configs/urls'
 
-export type SignInState = { error?: string }
+export type SignInState = { error?: string; redirectTo?: string }
 
 export async function signInAction(
   _prevState: SignInState,
@@ -19,17 +19,19 @@ export async function signInAction(
   }
 
   try {
-    await signIn('credentials', { email, password, redirectTo: returnTo })
+    // redirect: false — authenticate only, then let the client navigate. A
+    // server-side redirect here builds an absolute AUTH_URL that Next's Server
+    // Action handler treats as cross-origin (the server perceives its own host
+    // as localhost), which surfaces as "unexpected response" on first submit.
+    await signIn('credentials', { email, password, redirect: false })
   } catch (error) {
-    // A successful sign-in throws a NEXT_REDIRECT (not an AuthError) which must
-    // propagate so the redirect happens.
     if (error instanceof AuthError) {
       return { error: '邮箱或密码错误' }
     }
     throw error
   }
 
-  return {}
+  return { redirectTo: returnTo }
 }
 
 // Only allow same-site relative paths as the post-login destination.

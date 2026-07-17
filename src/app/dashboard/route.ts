@@ -4,6 +4,7 @@ import { PROTECTED_URLS } from '@/configs/urls'
 import { getAuthContext, signOut } from '@/core/server/auth'
 import { resolveUserTeam } from '@/core/server/functions/team/resolve-user-team'
 import { l } from '@/core/shared/clients/logger/logger'
+import { getBaseUrl } from '@/lib/utils/base-url'
 import { setTeamCookies } from '@/lib/utils/cookies'
 
 function getTabRedirectPath(tab: string | null, teamSlug: string) {
@@ -24,15 +25,17 @@ export async function GET(request: NextRequest) {
 
   const authContext = await getAuthContext()
 
+  const baseUrl = getBaseUrl(request)
+
   if (!authContext) {
-    return NextResponse.redirect(new URL('/sign-in', request.url))
+    return NextResponse.redirect(new URL('/sign-in', baseUrl))
   }
 
   // Admins have no team of their own; send them straight to the aggregate
   // all-teams view instead of resolving a single team.
   if (authContext.user.isAdmin) {
     return NextResponse.redirect(
-      new URL(PROTECTED_URLS.ADMIN_SANDBOXES, request.url)
+      new URL(PROTECTED_URLS.ADMIN_SANDBOXES, baseUrl)
     )
   }
 
@@ -51,17 +54,17 @@ export async function GET(request: NextRequest) {
     )
 
     const { redirectTo } = await signOut({
-      origin: request.nextUrl.origin,
+      origin: baseUrl,
     })
 
-    return NextResponse.redirect(new URL(redirectTo, request.url))
+    return NextResponse.redirect(new URL(redirectTo, baseUrl))
   }
 
   await setTeamCookies(team.id, team.slug)
 
   const redirectPath = getTabRedirectPath(tab, team.slug)
 
-  const redirectUrl = new URL(redirectPath, request.url)
+  const redirectUrl = new URL(redirectPath, baseUrl)
 
   if (searchParams.get('support') === 'true') {
     redirectUrl.searchParams.set('support', 'true')

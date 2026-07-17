@@ -2,6 +2,7 @@ import 'server-only'
 
 import { type NextRequest, NextResponse } from 'next/server'
 import { signOut } from '@/core/server/auth'
+import { getBaseUrl } from '@/lib/utils/base-url'
 
 // Sign-out lives in a plain route handler, deliberately NOT wrapped by the
 // Auth.js `auth()` helper. When sign-out runs inside an auth()-wrapped request,
@@ -12,6 +13,7 @@ import { signOut } from '@/core/server/auth'
 // up until the document unloads (no soft RSC redirect re-rendering the
 // signed-out dashboard underneath it).
 export async function GET(request: NextRequest) {
-  const { redirectTo } = await signOut({ origin: request.nextUrl.origin })
-  return NextResponse.redirect(new URL(redirectTo, request.nextUrl.origin))
+  const baseUrl = getBaseUrl(request)
+  const { redirectTo } = await signOut({ origin: baseUrl })
+  return NextResponse.redirect(new URL(redirectTo, baseUrl))
 }

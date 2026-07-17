@@ -3,13 +3,16 @@ import { AUTH_URLS, PROTECTED_URLS } from '@/configs/urls'
 import { getAuthContext, signOut } from '@/core/server/auth'
 import { resolveUserTeam } from '@/core/server/functions/team/resolve-user-team'
 import { l } from '@/core/shared/clients/logger/logger'
+import { getBaseUrl } from '@/lib/utils/base-url'
 import { setTeamCookies } from '@/lib/utils/cookies'
 
 export async function GET(request: NextRequest) {
   const authContext = await getAuthContext()
 
+  const baseUrl = getBaseUrl(request)
+
   if (!authContext) {
-    return NextResponse.redirect(new URL(AUTH_URLS.SIGN_IN, request.url))
+    return NextResponse.redirect(new URL(AUTH_URLS.SIGN_IN, baseUrl))
   }
 
   const team = await resolveUserTeam(
@@ -27,16 +30,16 @@ export async function GET(request: NextRequest) {
     )
 
     const { redirectTo } = await signOut({
-      origin: request.nextUrl.origin,
+      origin: baseUrl,
     })
 
-    return NextResponse.redirect(new URL(redirectTo, request.url))
+    return NextResponse.redirect(new URL(redirectTo, baseUrl))
   }
 
   await setTeamCookies(team.id, team.slug)
 
   const redirectPath = PROTECTED_URLS.RESOLVED_ACCOUNT_SETTINGS(team.slug)
-  const redirectUrl = new URL(redirectPath, request.url)
+  const redirectUrl = new URL(redirectPath, baseUrl)
 
   request.nextUrl.searchParams.forEach((value, key) => {
     redirectUrl.searchParams.set(key, value)

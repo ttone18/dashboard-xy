@@ -8,6 +8,7 @@ import { getAuthContext } from '@/core/server/auth'
 import { infra } from '@/core/shared/clients/api'
 import { l, serializeErrorForLog } from '@/core/shared/clients/logger/logger'
 import { SandboxIdSchema } from '@/core/shared/schemas/api'
+import { getBaseUrl } from '@/lib/utils/base-url'
 import { setTeamCookies } from '@/lib/utils/cookies'
 
 export const dynamic = 'force-dynamic'
@@ -36,13 +37,13 @@ function redirectToDashboardWithWarning(
     ...context,
   })
   return NextResponse.redirect(
-    new URL(PROTECTED_URLS.DASHBOARD, request.nextUrl.origin)
+    new URL(PROTECTED_URLS.DASHBOARD, getBaseUrl(request))
   )
 }
 
 function redirectToSignInPage(request: NextRequest): NextResponse {
   return NextResponse.redirect(
-    new URL(AUTH_URLS.SIGN_IN, request.nextUrl.origin)
+    new URL(AUTH_URLS.SIGN_IN, getBaseUrl(request))
   )
 }
 
@@ -192,7 +193,7 @@ export async function GET(
 
     const redirectUrl = new URL(
       PROTECTED_URLS.SANDBOX(selectedTeam.slug, sandboxId),
-      request.url
+      getBaseUrl(request)
     )
 
     await setTeamCookies(selectedTeam.id, selectedTeam.slug)

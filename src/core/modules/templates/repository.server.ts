@@ -139,7 +139,19 @@ export function createTemplatesRepository(
         envdVersion: t.envdVersion ?? '',
       }))
 
-      return ok({ data, nextCursor: null })
+      // The infra endpoint ignores the search param, so filter client-side over
+      // the full list it returns (names, aliases, and template ID).
+      const search = options?.search?.trim().toLowerCase()
+      const filtered = search
+        ? data.filter((t) =>
+            [...t.names, ...t.aliases, t.templateID]
+              .join(' ')
+              .toLowerCase()
+              .includes(search)
+          )
+        : data
+
+      return ok({ data: filtered, nextCursor: null })
     },
     async deleteTemplate(templateId) {
       const res = await deps.infraClient.DELETE('/templates/{templateID}', {

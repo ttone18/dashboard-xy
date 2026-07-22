@@ -139,19 +139,34 @@ export function createTemplatesRepository(
         envdVersion: t.envdVersion ?? '',
       }))
 
-      // The infra endpoint ignores the search param, so filter client-side over
-      // the full list it returns (names, aliases, and template ID).
-      const search = options?.search?.trim().toLowerCase()
-      const filtered = search
-        ? data.filter((t) =>
-            [...t.names, ...t.aliases, t.templateID]
-              .join(' ')
-              .toLowerCase()
-              .includes(search)
-          )
-        : data
+      // The infra endpoint ignores search/public/sort and returns the full team
+      // list, so apply them here over the returned array.
+      let result = data
 
-      return ok({ data: filtered, nextCursor: null })
+      if (options?.public !== undefined) {
+        result = result.filter((t) => t.public === options.public)
+      }
+
+      const search = options?.search?.trim().toLowerCase()
+      if (search) {
+        result = result.filter((t) =>
+          [...t.names, ...t.aliases, t.templateID]
+            .join(' ')
+            .toLowerCase()
+            .includes(search)
+        )
+      }
+
+      const sort = options?.sort ?? 'updated_at_desc'
+      const [sortField, sortDir] = sort.startsWith('created_at')
+        ? (['createdAt', sort.endsWith('asc') ? 'asc' : 'desc'] as const)
+        : (['updatedAt', sort.endsWith('asc') ? 'asc' : 'desc'] as const)
+      result = [...result].sort((a, b) => {
+        const cmp = String(a[sortField]).localeCompare(String(b[sortField]))
+        return sortDir === 'asc' ? cmp : -cmp
+      })
+
+      return ok({ data: result, nextCursor: null })
     },
     async deleteTemplate(templateId) {
       const res = await deps.infraClient.DELETE('/templates/{templateID}', {
